@@ -125,7 +125,7 @@ The Docker, Logstash and log shipper configuration will be added next.
 
 ## About
 
-Group capstone for the Cybersecurity and Threat Management program at Seneca Polytechnic, Fall 2026. Grade: A+. I was team leader and did the design, build, detection rules, testing and documentation.
+Group capstone project, Fall 2026. Grade: A+. I was team leader and did the design, build, detection rules, testing and documentation.
 
 **Mahir Vahora** · [github.com/mahirv099](https://github.com/mahirv099)
 
