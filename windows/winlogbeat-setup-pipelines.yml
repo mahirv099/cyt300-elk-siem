@@ -1,0 +1,12 @@
+# One-off: load the Winlogbeat 9.4.7 ingest pipelines into Elasticsearch, run
+# from the analyst PC (same SOC network as ELK01). Used only with "setup --pipelines".
+# The elastic password comes from the EP environment variable, typed at a hidden prompt.
+
+winlogbeat.event_logs:
+  - name: Application   # required by the config check; setup reads no events
+
+output.elasticsearch:
+  hosts: ["https://10.10.99.10:9200"]
+  username: "elastic"
+  password: "${EP}"
+  ssl.verification_mode: none

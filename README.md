@@ -117,7 +117,7 @@ DT-08 is safe to run: the domain has been controlled by researchers since 2017, 
 | `detection-rules/` | The nine rules as code, and the loader for the WannaCry test indicator |
 | `dashboards/` | Scripts that build the three Kibana dashboards |
 | `hardening/` | Access roles, log retention and replica settings |
-| `windows/` | Audit policy, PowerShell logging and Sysmon setup for the domain controller |
+| `windows/` | Domain controller telemetry: audit policy, PowerShell logging, Sysmon, and Winlogbeat log shipping (mutual TLS) |
 | `attacks/` | Timed attack script used for the baseline and the tests |
 | `elk01/` | The deployable Elastic Stack — Docker Compose, Logstash pipelines, Filebeat/OTX enrichment, TLS setup and least-privilege roles |
 | `fw01/` | pfSense firewall and IDS setup — interfaces, rules, Suricata, syslog |

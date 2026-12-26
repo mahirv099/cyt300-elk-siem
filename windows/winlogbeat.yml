@@ -1,0 +1,35 @@
+# Winlogbeat 9.4.7 on DC01 — ships Security, Sysmon and PowerShell logs to
+# Logstash on ELK01 (10.10.99.10:5044) over mutual TLS.
+# Parsing happens in Elasticsearch: Winlogbeat names its ingest pipeline in
+# [@metadata][pipeline], Logstash 00-beats-in passes it on, and logs@custom runs
+# it. Logstash 10-windows sets the data stream.
+
+winlogbeat.event_logs:
+  - name: Security
+    ignore_older: 72h
+  - name: Microsoft-Windows-Sysmon/Operational
+    ignore_older: 72h
+  - name: Microsoft-Windows-PowerShell/Operational
+    event_id: 4103, 4104
+    ignore_older: 72h
+  - name: Windows PowerShell
+    event_id: 400, 403, 600, 800
+    ignore_older: 72h
+
+processors:
+  - add_host_metadata: ~
+
+output.logstash:
+  hosts: ["10.10.99.10:5044"]
+  ssl.enabled: true
+  # Mutual TLS (hardening): full CA verification + client certificate.
+  ssl.certificate_authorities: ["C:\\Program Files\\Winlogbeat\\certs\\ca.crt"]
+  ssl.certificate: "C:\\Program Files\\Winlogbeat\\certs\\winlogbeat.crt"
+  ssl.key: "C:\\Program Files\\Winlogbeat\\certs\\winlogbeat.key"
+  ssl.verification_mode: full
+
+logging.level: info
+logging.to_files: true
+logging.files:
+  name: winlogbeat
+  keepfiles: 7
