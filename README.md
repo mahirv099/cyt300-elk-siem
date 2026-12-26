@@ -119,9 +119,11 @@ DT-08 is safe to run: the domain has been controlled by researchers since 2017, 
 | `hardening/` | Access roles, log retention and replica settings |
 | `windows/` | Audit policy, PowerShell logging and Sysmon setup for the domain controller |
 | `attacks/` | Timed attack script used for the baseline and the tests |
-| `docs/images/` | Architecture, dashboards, alerts and the final scan |
+| `elk01/` | The deployable Elastic Stack — Docker Compose, Logstash pipelines, Filebeat/OTX enrichment, TLS setup and least-privilege roles |
+| `fw01/` | pfSense firewall and IDS setup — interfaces, rules, Suricata, syslog |
+| `docs/` | [Build-and-deploy guide](docs/build-and-deploy.md), [step-by-step runbook](docs/build-runbook.md), and images |
 
-The Docker, Logstash and log shipper configuration will be added next.
+The whole stack is deployable from `elk01/` — see [docs/build-and-deploy.md](docs/build-and-deploy.md) for the full build. Secrets (`.env`, TLS certs) are git-ignored and never committed.
 
 ## About
 

@@ -5,3 +5,10 @@
 certs/
 *.bak*
 __pycache__/
+# secrets and generated material - never commit
+elk01/.env
+elk01/certs/
+*.zip
+# local
+*.swp
+.DS_Store

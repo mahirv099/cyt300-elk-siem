@@ -1,0 +1,27 @@
+# Clinic SIEM - Logstash pipeline-to-pipeline design (ELK-48)
+#
+#  INGESTION (Phase 1)          NORMALIZATION (Phase 2, ECS)          OUTPUT
+#  beats-in   5044/tcp TLS ─┬─> windows   (Winlogbeat: DC01, WS01) ─┐
+#                           └─> linux     (Filebeat: SRV01)        ─┤
+#  syslog-in  5514/udp ────────> pfsense  (filterlog: FW01)        ─┼─> es-out ─> Elasticsearch (data streams)
+#  suricata-in 5140/tcp ───────> suricata (EVE JSON via syslog-ng) ─┘
+#
+# Each source is isolated: a parse error or slow filter in one pipeline cannot block the others.
+- pipeline.id: beats-in
+  path.config: "/usr/share/logstash/pipeline/00-beats-in.conf"
+- pipeline.id: syslog-in
+  path.config: "/usr/share/logstash/pipeline/01-syslog-in.conf"
+- pipeline.id: suricata-in
+  path.config: "/usr/share/logstash/pipeline/02-suricata-in.conf"
+- pipeline.id: windows
+  path.config: "/usr/share/logstash/pipeline/10-windows.conf"
+- pipeline.id: linux
+  path.config: "/usr/share/logstash/pipeline/20-linux.conf"
+- pipeline.id: pfsense
+  path.config: "/usr/share/logstash/pipeline/30-pfsense.conf"
+- pipeline.id: suricata
+  path.config: "/usr/share/logstash/pipeline/40-suricata.conf"
+- pipeline.id: es-out
+  path.config: "/usr/share/logstash/pipeline/90-es-out.conf"
+  queue.type: persisted          # buffers to disk if Elasticsearch is down
+  queue.max_bytes: 1gb

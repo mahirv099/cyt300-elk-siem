@@ -1,0 +1,10 @@
+{
+  "cluster": ["monitor", "read_ilm", "manage_ilm", "manage_index_templates", "manage_ingest_pipelines", "read_pipeline"],
+  "indices": [
+    {
+      "names": ["filebeat-*", "logs-ti_*"],
+      "privileges": ["create_doc", "create", "create_index", "auto_configure", "view_index_metadata", "write", "manage"]
+    }
+  ],
+  "metadata": { "project": "clinic-siem", "phase": "4-enrichment" }
+}

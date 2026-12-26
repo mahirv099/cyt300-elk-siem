@@ -1,0 +1,10 @@
+instances:
+  - name: es01
+    dns: [es01, localhost, elk01, elk01.clinic.lab]
+    ip: [127.0.0.1, 10.10.99.10]
+  - name: kibana
+    dns: [kibana, localhost, elk01, elk01.clinic.lab]
+    ip: [127.0.0.1, 10.10.99.10]
+  - name: logstash
+    dns: [logstash, localhost, elk01, elk01.clinic.lab]
+    ip: [127.0.0.1, 10.10.99.10]

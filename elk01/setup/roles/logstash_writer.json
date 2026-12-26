@@ -1,0 +1,10 @@
+{
+  "cluster": ["monitor", "manage_index_templates", "manage_ilm", "read_pipeline"],
+  "indices": [
+    {
+      "names": ["logs-*", "winlogbeat-*", "filebeat-*"],
+      "privileges": ["create_doc", "create", "create_index", "auto_configure", "view_index_metadata", "write", "manage"]
+    }
+  ],
+  "metadata": { "project": "clinic-siem", "phase": "2-normalization" }
+}

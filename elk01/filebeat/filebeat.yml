@@ -1,0 +1,17 @@
+# Phase 4 - Enrichment: Filebeat on ELK01 only pulls AlienVault OTX indicators (no log shipping here).
+filebeat.config.modules:
+  path: ${path.config}/modules.d/*.yml
+  reload.enabled: false
+
+output.elasticsearch:
+  hosts: ["${ELASTIC_HOSTS}"]
+  username: "${FILEBEAT_USER}"
+  password: "${FILEBEAT_PASSWORD}"
+  ssl.certificate_authorities: ["/usr/share/filebeat/certs/ca.crt"]
+
+setup.ilm.enabled: true
+setup.template.enabled: true
+setup.kibana.enabled: false     # dashboards not needed; our SOC dashboards are built in Kibana (E09)
+
+logging.level: info
+logging.to_stderr: true

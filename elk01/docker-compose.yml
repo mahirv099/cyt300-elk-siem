@@ -1,0 +1,154 @@
+# Clinic SIEM - ELK01 (10.10.99.10) - Elastic Stack 9.4.7, single node, TLS everywhere
+# Phase 2 Logstash (Normalization) - Phase 3 Elasticsearch (Correlation)
+# Phase 4 Filebeat threatintel / OTX (Enrichment) - Phase 5 Kibana (SOC dashboard)
+# Usage: cp .env.example .env && edit .env ; see README.md "ELK01 build"
+name: clinic-siem
+
+volumes:
+  esdata:
+  lsdata:
+  fbdata:
+
+networks:
+  elastic:
+
+services:
+  # One-shot: creates CA + certificates (es01, kibana, logstash) and sets built-in / service users
+  setup:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    volumes:
+      - ./certs:/usr/share/elasticsearch/config/certs
+      - ./setup:/setup:ro
+    user: "0"
+    networks: [elastic]
+    environment:
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - KIBANA_PASSWORD=${KIBANA_PASSWORD}
+      - LOGSTASH_PASSWORD=${LOGSTASH_PASSWORD}
+      - FILEBEAT_PASSWORD=${FILEBEAT_PASSWORD}
+    command: ["bash", "/setup/setup.sh"]
+    healthcheck:
+      test: ["CMD-SHELL", "[ -f config/certs/es01/es01.crt ]"]
+      interval: 5s
+      timeout: 5s
+      retries: 120
+
+  es01:
+    image: docker.elastic.co/elasticsearch/elasticsearch:${STACK_VERSION}
+    depends_on:
+      setup:
+        condition: service_healthy
+    volumes:
+      - ./certs:/usr/share/elasticsearch/config/certs:ro
+      - esdata:/usr/share/elasticsearch/data
+    ports:
+      - "10.10.99.10:9200:9200"
+    networks: [elastic]
+    environment:
+      - node.name=es01
+      - cluster.name=${CLUSTER_NAME}
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms2g -Xmx2g"
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=true
+      - xpack.security.http.ssl.key=certs/es01/es01.key
+      - xpack.security.http.ssl.certificate=certs/es01/es01.crt
+      - xpack.security.http.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.enabled=true
+      - xpack.security.transport.ssl.key=certs/es01/es01.key
+      - xpack.security.transport.ssl.certificate=certs/es01/es01.crt
+      - xpack.security.transport.ssl.certificate_authorities=certs/ca/ca.crt
+      - xpack.security.transport.ssl.verification_mode=certificate
+      - xpack.license.self_generated.type=basic
+    mem_limit: ${ES_MEM_LIMIT}
+    ulimits:
+      memlock: { soft: -1, hard: -1 }
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s --cacert config/certs/ca/ca.crt https://localhost:9200 | grep -q 'missing authentication credentials'"]
+      interval: 10s
+      timeout: 10s
+      retries: 120
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:${STACK_VERSION}
+    depends_on:
+      es01:
+        condition: service_healthy
+    volumes:
+      - ./certs:/usr/share/kibana/config/certs:ro
+    ports:
+      - "10.10.99.10:5601:5601"
+    networks: [elastic]
+    environment:
+      - SERVERNAME=kibana
+      - SERVER_PUBLICBASEURL=https://10.10.99.10:5601
+      - ELASTICSEARCH_HOSTS=https://es01:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - ELASTICSEARCH_SSL_CERTIFICATEAUTHORITIES=config/certs/ca/ca.crt
+      - SERVER_SSL_ENABLED=true
+      - SERVER_SSL_CERTIFICATE=config/certs/kibana/kibana.crt
+      - SERVER_SSL_KEY=config/certs/kibana/kibana.key
+      # Required by the Security app (detection rules, alerts, cases)
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=${KIBANA_ENCRYPTION_KEY}
+      - XPACK_SECURITY_ENCRYPTIONKEY=${KIBANA_SECURITY_KEY}
+      - XPACK_REPORTING_ENCRYPTIONKEY=${KIBANA_REPORTING_KEY}
+      - NODE_OPTIONS=--max-old-space-size=800
+    mem_limit: ${KB_MEM_LIMIT}
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sk -I https://localhost:5601 | grep -q 'HTTP/1.1 302 Found'"]
+      interval: 15s
+      timeout: 10s
+      retries: 120
+    restart: unless-stopped
+
+  # Phase 2 - Normalization. Inputs: Beats 5044/tcp TLS, pfSense filterlog 5514/udp, Suricata EVE 5140/tcp
+  logstash:
+    image: docker.elastic.co/logstash/logstash:${STACK_VERSION}
+    depends_on:
+      es01:
+        condition: service_healthy
+    volumes:
+      - ./certs/ca/ca.crt:/usr/share/logstash/config/certs/ca.crt:ro
+      - ./certs/logstash:/usr/share/logstash/config/certs/logstash:ro
+      - ./logstash/config/logstash.yml:/usr/share/logstash/config/logstash.yml:ro
+      - ./logstash/config/pipelines.yml:/usr/share/logstash/config/pipelines.yml:ro
+      - ./logstash/pipeline:/usr/share/logstash/pipeline:ro
+      - lsdata:/usr/share/logstash/data
+    ports:
+      - "10.10.99.10:5044:5044/tcp"
+      - "10.10.99.10:5514:5514/udp"
+      - "10.10.99.10:5140:5140/tcp"
+    networks: [elastic]
+    environment:
+      - "LS_JAVA_OPTS=-Xms1g -Xmx1g"
+      - ELASTIC_HOSTS=https://es01:9200
+      - LOGSTASH_USER=logstash_internal
+      - LOGSTASH_PASSWORD=${LOGSTASH_PASSWORD}
+    mem_limit: ${LS_MEM_LIMIT}
+    restart: unless-stopped
+
+  # Phase 4 - Enrichment. Pulls AlienVault OTX indicators hourly (via FW01 NAT) into logs-ti_* / filebeat threat index
+  filebeat-otx:
+    image: docker.elastic.co/beats/filebeat:${STACK_VERSION}
+    depends_on:
+      es01:
+        condition: service_healthy
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    volumes:
+      - ./certs/ca/ca.crt:/usr/share/filebeat/certs/ca.crt:ro
+      - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ./filebeat/modules.d/threatintel.yml:/usr/share/filebeat/modules.d/threatintel.yml:ro
+      - fbdata:/usr/share/filebeat/data
+    networks: [elastic]
+    environment:
+      - ELASTIC_HOSTS=https://es01:9200
+      - FILEBEAT_USER=filebeat_internal
+      - FILEBEAT_PASSWORD=${FILEBEAT_PASSWORD}
+      - OTX_API_KEY=${OTX_API_KEY}
+    mem_limit: ${FB_MEM_LIMIT}
+    restart: unless-stopped

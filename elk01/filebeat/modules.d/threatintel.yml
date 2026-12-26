@@ -1,0 +1,12 @@
+# AlienVault OTX (LevelBlue) indicators -> threat.indicator.* in filebeat-* (ECS).
+# Used by Kibana indicator-match rules (ELK-65 / T1071) and the SOC Overview threat-intel panel (ELK-69).
+- module: threatintel
+  otx:
+    enabled: true
+    var.input: httpjson
+    var.url: https://otx.alienvault.com/api/v1/indicators/export
+    var.api_token: "${OTX_API_KEY}"      # from .env, never committed
+    var.first_interval: 720h             # first run: last 30 days of subscribed pulses
+    var.interval: 60m                    # then hourly
+    var.types: "IPv4,domain,hostname,URL,FileHash-MD5,FileHash-SHA256"
+  # all other threatintel filesets are left disabled (not listed)

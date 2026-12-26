@@ -1,0 +1,10 @@
+# Monitoring API reachable only inside the container (not exposed on ELK01)
+api.http.host: "127.0.0.1"
+api.http.port: 9600
+path.config: ""          # pipelines come from pipelines.yml
+config.reload.automatic: true
+config.reload.interval: 30s
+# Dead-letter queue: events Elasticsearch rejects (mapping conflicts) are kept, not lost (ELK-52)
+dead_letter_queue.enable: true
+dead_letter_queue.max_bytes: 512mb
+xpack.monitoring.enabled: false
