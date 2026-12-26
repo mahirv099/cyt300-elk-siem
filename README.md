@@ -125,7 +125,7 @@ The Docker, Logstash and log shipper configuration will be added next.
 
 ## About
 
-Group capstone project, Fall 2026. Grade: A+. I was team leader and did the design, build, detection rules, testing and documentation.
+Group capstone project, Fall 2026. Grade: A+. I was team leader and did the design, build, detection rules, testing and documentation. How I ran it as project manager — the plan, schedule and team coordination — is in [PROJECT-MANAGEMENT.md](PROJECT-MANAGEMENT.md).
 
 **Mahir Vahora** · [github.com/mahirv099](https://github.com/mahirv099)
 
